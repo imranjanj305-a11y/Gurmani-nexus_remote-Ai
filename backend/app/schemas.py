@@ -1,4 +1,7 @@
+
 from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -45,9 +48,15 @@ class PairOut(BaseModel):
 
 
 class HeartbeatIn(BaseModel):
-    battery_percent: float | None = Field(default=None, ge=0, le=100)
-    storage_total_mb: int | None = Field(default=None, ge=0)
-    storage_free_mb: int | None = Field(default=None, ge=0)
+    battery_percent: float | None = Field(
+        default=None, ge=0, le=100
+    )
+    storage_total_mb: int | None = Field(
+        default=None, ge=0
+    )
+    storage_free_mb: int | None = Field(
+        default=None, ge=0
+    )
 
 
 class DeviceOut(BaseModel):
@@ -68,3 +77,22 @@ class AuditOut(BaseModel):
     device_id: int | None
     detail: str | None
     created_at: datetime
+
+
+class RemoteCommandCreate(BaseModel):
+    device_id: int
+    command: Literal["ring", "lock", "locate"]
+
+
+class RemoteCommandOut(BaseModel):
+    id: int
+    device_id: int
+    command: str
+    status: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class RemoteCommandResult(BaseModel):
+    status: Literal["completed", "failed"]
+    detail: str | None = Field(default=None, max_length=240)
