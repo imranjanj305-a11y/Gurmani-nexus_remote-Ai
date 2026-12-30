@@ -48,15 +48,9 @@ class PairOut(BaseModel):
 
 
 class HeartbeatIn(BaseModel):
-    battery_percent: float | None = Field(
-        default=None, ge=0, le=100
-    )
-    storage_total_mb: int | None = Field(
-        default=None, ge=0
-    )
-    storage_free_mb: int | None = Field(
-        default=None, ge=0
-    )
+    battery_percent: float | None = Field(default=None, ge=0, le=100)
+    storage_total_mb: int | None = Field(default=None, ge=0)
+    storage_free_mb: int | None = Field(default=None, ge=0)
 
 
 class DeviceOut(BaseModel):
