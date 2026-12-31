@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<title>GERMANI NEXUS | Admin Dashboard</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#080d19;color:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#080d19}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 5%;background:#111a2c;border-bottom:1px solid #263750}
+.logo{font-weight:800;color:#38bdf8;letter-spacing:.5px}
+.muted,small{color:#94a3b8}
+main{max-width:1150px;margin:auto;padding:24px 5% 40px}
+h1{font-size:clamp(24px,4vw,34px);margin:8px 0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:17px;margin:0}
+.panel,.card{background:#111a2c;border:1px solid #263750;border-radius:14px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
+.metric{font-size:27px;font-weight:700;margin-top:10px}
+.section{margin-top:24px}
+label{display:block;margin:12px 0 6px;color:#cbd5e1;font-size:14px}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #40516b;background:#0b1220;color:white}
+button{border:0;border-radius:8px;background:#0284c7;color:white;padding:10px 13px;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#334155}
+button.danger{background:#b91c1c}
+button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hidden{display:none!important}
+#notice{padding:12px;border-radius:8px;margin:14px 0;background:#17243a;color:#bfdbfe;white-space:pre-wrap}
+.table-wrap{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #263750;font-size:14px}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#164e36;color:#86efac;font-size:12px}
+.offline{background:#3f2930;color:#fda4af}
+.search-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.search-row input{flex:1;min-width:180px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px}
+.detail-item{background:#0b1220;border:1px solid #263750;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+.detail-label{font-size:12px;color:#94a3b8;margin-bottom:7px}
+.detail-value{font-size:15px;font-weight:700}
+footer{text-align:center;color:#64748b;padding:20px}
+@media(max-width:520px){main{padding:18px 4%}.panel,.card{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">GERMANI NEXUS</div>
+  <div class="actions">
+    <span id="connection" class="muted">Checking API...</span>
+    <button id="logout" class="secondary hidden" type="button">Log out</button>
+  </div>
+</header>
+
+<main>
+<section id="authPanel" class="panel">
+  <h1 id="authTitle">Admin Login</h1>
+  <p class="muted" id="authHelp">Sign in to manage your paired devices.</p>
+  <form id="authForm">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" minlength="10" autocomplete="current-password" required>
+    <div id="otpWrap" class="hidden">
+      <label for="otp">Authenticator OTP</label>
+      <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    </div>
+    <div class="actions">
+      <button id="authSubmit" type="submit">Log in</button>
+      <button id="modeToggle" type="button" class="secondary">First-time admin registration</button>
+    </div>
+  </form>
+</section>
+
+<section id="appPanel" class="hidden">
+  <h1>AI Control Dashboard</h1>
+  <p class="muted">Manage paired devices and review security activity.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="muted">Registered devices</div>
+      <div id="deviceCount" class="metric">—</div>
+    </div>
+    <div class="card">
+      <div class="muted">Online devices</div>
+      <div id="onlineCount" class="metric">—</div>
+    </div>
+    <div class="card">
+      <div class="muted">API status</div>
+      <div id="apiStatus" class="metric">—</div>
+    </div>
+  </div>
+
+  <section class="section panel">
+    <h2>Device Management</h2>
+    <p class="muted">Only devices paired to your admin account are shown.</p>
+
+    <div class="search-row">
+      <input id="deviceSearch" type="search" placeholder="Search name, platform or model..." aria-label="Search devices">
+      <button id="searchButton" type="button">Search</button>
+      <button id="clearSearch" type="button" class="secondary">Clear</button>
+    </div>
+
+    <div class="actions">
+      <button id="refreshDevices" type="button">Refresh devices</button>
+      <button id="newPairing" type="button" class="secondary">Generate pairing code</button>
+    </div>
+
+    <div id="pairingResult" class="muted" aria-live="polite"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Platform</th>
+            <th>Status</th><th>Battery</th><th>Last seen</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="deviceRows">
+          <tr><td colspan="7">Loading devices...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="detailsPanel" class="hidden section">
+      <div class="actions">
+        <h3>Device Details</h3>
+        <button id="closeDetails" type="button" class="secondary">Close</button>
+      </div>
+      <div id="detailsContent" class="detail-grid"></div>
+    </section>
+  </section>
+
+  <section class="section panel">
+    <h2>Security Audit Log</h2>
+    <button id="refreshAudit" type="button" class="secondary">Refresh activity</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Action</th><th>Device ID</th><th>Details</th></tr>
+        </thead>
+        <tbody id="auditRows">
+          <tr><td colspan="4">Loading activity...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+
+<div id="notice" role="status" aria-live="polite">Connecting to API...</div>
+</main>
+
+<footer>GERMANI NEXUS Remote AI · Secure Admin Dashboard</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let registerMode = false;
+let token = sessionStorage.getItem("nexus_access_token") || "";
+let devices = [];
+let searchTimer = null;
+
+function note(message, isError = false) {
+  $("notice").textContent = message;
+  $("notice").style.color = isError ? "#fca5a5" : "#bfdbfe";
+}
+
+function authHeaders() {
+  return token ? {"Authorization":"Bearer " + token} : {};
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      "Content-Type":"application/json",
+      ...authHeaders(),
+      ...(options.headers || {})
+    }
+  });
+
+  let data = {};
+  try { data = await response.json(); } catch {}
+
+  if (!response.ok) {
+    if (response.status === 401 && token) logout(false);
+    throw new Error(data.detail || ("Request failed (" + response.status + ")"));
+  }
+  return data;
+}
+
+async function checkApi() {
+  try {
+    await api("/health");
+    $("connection").textContent = "● API reachable";
+    $("connection").style.color = "#4ade80";
+  } catch {
+    $("connection").textContent = "● API unavailable";
+    $("connection").style.color = "#fca5a5";
+    $("apiStatus").textContent = "Offline";
+    note("Backend API is unavailable. Check server status.", true);
+  }
+}
+
+function showAuth() {
+  $("authPanel").classList.remove("hidden");
+  $("appPanel").classList.add("hidden");
+  $("logout").classList.add("hidden");
+}
+
+function showApp() {
+  $("authPanel").classList.add("hidden");
+  $("appPanel").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  loadDashboard();
+}
+
+function setMode(value) {
+  registerMode = value;
+  $("authTitle").textContent = value ? "Create First Admin" : "Admin Login";
+  $("authHelp").textContent = value
+    ? "Registration is available only while no admin account exists. Use a strong password."
+    : "Sign in to manage your paired devices.";
+  $("authSubmit").textContent = value ? "Create admin" : "Log in";
+  $("modeToggle").textContent = value ? "Back to login" : "First-time admin registration";
+  $("password").autocomplete = value ? "new-password" : "current-password";
+  $("otpWrap").classList.toggle("hidden", value);
+}
+
+$("modeToggle").addEventListener("click", () => setMode(!registerMode));
+
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const body = {
+    email:$("email").value.trim(),
+    password:$("password").value
+  };
+
+  if (!registerMode && $("otp").value.trim()) body.otp = $("otp").value.trim();
+
+  try {
+    note(registerMode ? "Creating admin account..." : "Signing in...");
+    const data = await api(registerMode ? "/auth/register" : "/auth/login", {
+      method:"POST",
+      body:JSON.stringify(body)
+    });
+
+    token = data.access_token;
+    sessionStorage.setItem("nexus_access_token", token);
+    $("password").value = "";
+    $("otp").value = "";
+    note("Login successful.");
+    showApp();
+  } catch (e) {
+    note(e.message, true);
+  }
+});
+
+function logout(showMessage = true) {
+  token = "";
+  sessionStorage.removeItem("nexus_access_token");
+  showAuth();
+  if (showMessage) note("You have been logged out.");
+}
+
+$("logout").addEventListener("click", () => logout());
+
+function dateText(value) {
+  if (!value) return "Never";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "Unknown" : d.toLocaleString();
+}
+
+function makeCell(row, value) {
+  const td = document.createElement("td");
+  td.textContent = value == null ? "—" : String(value);
+  row.append(td);
+  return td;
+}
+
+function renderDevices(list) {
+  const rows = $("deviceRows");
+  rows.replaceChildren();
+
+  if (!list.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 7;
+    td.textContent = "No matching devices found.";
+    tr.append(td);
+    rows.append(tr);
+    return;
+  }
+
+  list.forEach(d => {
+    const tr = document.createElement("tr");
+    makeCell(tr, d.id);
+    makeCell(tr, d.name);
+    makeCell(tr, d.platform);
+
+    const statusCell = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "pill" + (d.online ? "" : " offline");
+    badge.textContent = d.online ? "Online" : "Offline";
+    statusCell.append(badge);
+    tr.append(statusCell);
+
+    makeCell(tr, d.battery_percent == null ? "—" : Math.round(d.battery_percent) + "%");
+    makeCell(tr, dateText(d.last_seen));
+
+    const action = document.createElement("td");
+
+    const detailButton = document.createElement("button");
+    detailButton.textContent = "Details";
+    detailButton.addEventListener("click", () => loadDeviceDetails(d.id));
+
+    const renameButton = document.createElement("button");
+    renameButton.className = "secondary";
+    renameButton.textContent = "Rename";
+    renameButton.addEventListener("click", () => renameDevice(d.id, d.name));
+
+    const revokeButton = document.createElement("button");
+    revokeButton.className = "danger";
+    revokeButton.textContent = "Revoke";
+    revokeButton.addEventListener("click", () => revokeDevice(d.id, d.name));
+
+    action.append(detailButton, renameButton, revokeButton);
+    tr.append(action);
+    rows.append(tr);
+  });
+}
+
+async function loadDevices() {
+  try {
+    devices = await api("/devices");
+    $("deviceCount").textContent = devices.length;
+    $("onlineCount").textContent = devices.filter(d => d.online).length;
+    $("apiStatus").textContent = "Connected";
+
+    const search = $("deviceSearch").value.trim();
+    if (search) await searchDevices();
+    else renderDevices(devices);
+  } catch (e) {
+    renderDevices([]);
+    note("Could not load devices: " + e.message, true);
+  }
+}
+
+async function searchDevices() {
+  const q = $("deviceSearch").value.trim();
+  try {
+    const results = await api("/devices/search?q=" + encodeURIComponent(q));
+    renderDevices(results);
+  } catch (e) {
+    note("Device search failed: " + e.message, true);
+  }
+}
+
+async function renameDevice(id, oldName) {
+  const entered = prompt("Enter the new device name:", oldName);
+  if (entered === null) return;
+
+  const newName = entered.trim();
+  if (!newName) {
+    note("Device name cannot be empty.", true);
+    return;
+  }
+  if (newName.length > 120) {
+    note("Device name must be 120 characters or fewer.", true);
+    return;
+  }
+  if (newName === oldName) {
+    note("Device name has not changed.");
+    return;
+  }
+
+  try {
+    await api("/devices/" + encodeURIComponent(id) + "/name", {
+      method:"PATCH",
+      body:JSON.stringify({name:newName})
+    });
+    note("Device renamed successfully.");
+    await loadDevices();
+    await loadAudit();
+  } catch (e) {
+    note("Rename failed: " + e.message, true);
+  }
+}
+
+async function loadDeviceDetails(id) {
+  try {
+    const d = await api("/devices/" + encodeURIComponent(id));
+    const details = [
+      ["Device ID",d.id],
+      ["Device Name",d.name],
+      ["Platform",d.platform],
+      ["Model",d.model || "Not provided"],
+      ["Connection Status",d.online ? "Online" : "Offline"],
+      ["Battery",d.battery_percent == null ? "Unknown" : Math.round(d.battery_percent) + "%"],
+      ["Total Storage",d.storage_total_mb == null ? "Unknown" : d.storage_total_mb + " MB"],
+      ["Free Storage",d.storage_free_mb == null ? "Unknown" : d.storage_free_mb + " MB"],
+      ["Last Seen",dateText(d.last_seen)]
+    ];
+
+    const container = $("detailsContent");
+    container.replaceChildren();
+
+    details.forEach(([label,value]) => {
+      const item = document.createElement("div");
+      item.className = "detail-item";
+      const title = document.createElement("div");
+      title.className = "detail-label";
+      title.textContent = label;
+      const content = document.createElement("div");
+      content.className = "detail-value";
+      content.textContent = value;
+      item.append(title,content);
+      container.append(item);
+    });
+
+    $("detailsPanel").classList.remove("hidden");
+    $("detailsPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+    note("Device details loaded.");
+  } catch (e) {
+    note("Could not load details: " + e.message, true);
+  }
+}
+
+async function revokeDevice(id, name) {
+  if (!confirm("Revoke access for " + name + "? This disconnects its device token.")) return;
+
+  try {
+    await api("/devices/" + encodeURIComponent(id), {method:"DELETE"});
+    $("detailsPanel").classList.add("hidden");
+    note("Device access revoked.");
+    await loadDevices();
+    await loadAudit();
+  } catch (e) {
+    note("Revoke failed: " + e.message, true);
+  }
+}
+
+async function loadAudit() {
+  try {
+    const logs = await api("/audit");
+    const rows = $("auditRows");
+    rows.replaceChildren();
+
+    if (!logs.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.textContent = "No audit activity yet.";
+      tr.append(td);
+      rows.append(tr);
+      return;
+    }
+
+    logs.forEach(log => {
+      const tr = document.createElement("tr");
+      [
+        dateText(log.created_at),
+        log.action,
+        log.device_id ?? "—",
+        log.detail || "—"
+      ].forEach(value => makeCell(tr,value));
+      rows.append(tr);
+    });
+  } catch (e) {
+    note("Could not load audit activity: " + e.message, true);
+  }
+}
+
+async function loadDashboard() {
+  await Promise.all([loadDevices(),loadAudit()]);
+}
+
+$("refreshDevices").addEventListener("click", loadDevices);
+$("refreshAudit").addEventListener("click", loadAudit);
+$("searchButton").addEventListener("click", searchDevices);
+
+$("deviceSearch").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchDevices,350);
+});
+
+$("deviceSearch").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    clearTimeout(searchTimer);
+    searchDevices();
+  }
+});
+
+$("clearSearch").addEventListener("click", () => {
+  $("deviceSearch").value = "";
+  renderDevices(devices);
+});
+
+$("closeDetails").addEventListener("click", () => {
+  $("detailsPanel").classList.add("hidden");
+});
+
+$("newPairing").addEventListener("click", async () => {
+  try {
+    const data = await api("/pairing/code",{method:"POST"});
+    $("pairingResult").textContent =
+      "Pairing code: " + data.code +
+      " · Expires: " + dateText(data.expires_at) +
+      " · Enter this code in your Android agent.";
+    note("Pairing code generated. Keep it private.");
+    await loadAudit();
+  } catch (e) {
+    note("Could not generate pairing code: " + e.message,true);
+  }
+});
+
+checkApi();
+
+if (token) showApp();
+else showAuth();
+</script>
+</body>
+</html>
